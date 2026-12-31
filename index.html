@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mencari Kunci Hati</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #2d1b2e 0%, #4a2545 50%, #2d1b2e 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .font-pixel {
+            font-family: 'Press Start 2P', cursive;
+        }
+        .pixel-border {
+            box-shadow: 0 6px 0 #1f1120, 0 10px 20px rgba(0,0,0,0.45);
+        }
+        .tile-grass {
+            background-color: #7cc47f;
+            background-image:
+                linear-gradient(45deg, #6db870 25%, transparent 25%),
+                linear-gradient(-45deg, #6db870 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #6db870 75%),
+                linear-gradient(-45deg, transparent 75%, #6db870 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+            box-shadow: inset 0 0 0 1px rgba(45, 90, 48, 0.12);
+        }
+        .tile-path {
+            background-color: #f3dfb6;
+            background-image:
+                linear-gradient(90deg, rgba(217, 186, 130, 0.45) 2px, transparent 2px),
+                linear-gradient(rgba(217, 186, 130, 0.45) 2px, transparent 2px);
+            background-size: 12px 12px;
+            box-shadow: inset 0 0 0 1px rgba(173, 138, 82, 0.25);
+        }
+        .tile-wall {
+            background-color: #3d7047;
+            background-image: radial-gradient(#2f5a38 20%, transparent 21%);
+            background-size: 8px 8px;
+            box-shadow: inset 0 -3px 0 #284d30, inset 0 2px 0 #569162;
+        }
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+        .pulse-anim {
+            animation: pulseSlow 1.2s infinite ease-in-out;
+        }
+        @keyframes fallHeart {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+        }
+        .falling-heart {
+            position: fixed;
+            top: -10vh;
+            pointer-events: none;
+            z-index: 9999;
+            animation: fallHeart linear forwards;
+        }
+        .dpad-btn {
+            background: linear-gradient(180deg, #ff8fab 0%, #fb6f92 100%);
+            box-shadow: 0 4px 0 #c94a6a;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .dpad-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #c94a6a;
+        }
+        .memory-card {
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+        .memory-card:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="text-white flex flex-col items-center justify-center p-3 sm:p-5 select-none">
+    <!-- Main Menu (Layar Pembuka) -->
+    <div id="main-menu" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-[#2d1b2e] via-[#4a2545] to-[#2d1b2e]">
+        <div class="w-full max-w-sm bg-[#2d1b2e]/95 border-4 border-pink-300/90 rounded-3xl p-6 text-center pixel-border flex flex-col items-center gap-4">
+            <div class="flex items-center justify-center gap-3">
+                <div id="menu-girl" class="w-16 h-16 pulse-anim"></div>
+                <span class="text-2xl">💖</span>
+                <div id="menu-boy" class="w-16 h-16 pulse-anim"></div>
+            </div>
+            <div>
+                <h1 class="font-pixel text-base sm:text-lg text-pink-300 leading-relaxed drop-shadow-md">
+                    Mencari<br>Kunci Hati
+                </h1>
+                <p class="mt-2.5 text-xs sm:text-sm text-pink-100/90 leading-relaxed">
+                    Kumpulkan 3 kunci, selesaikan tantangan, dan temukan aku di ujung taman!
+                </p>
+            </div>
+            <button id="start-game-btn" class="mt-1 w-full bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400 text-white font-pixel text-xs sm:text-sm py-3.5 px-6 rounded-2xl border-b-4 border-rose-700 active:translate-y-1 active:border-b-0 transition cursor-pointer shadow-lg">
+                ▶ MULAI MAIN
+            </button>
+        </div>
+    </div>
+
+    <!-- Container Utama -->
+    <div id="game-container" class="hidden w-full max-w-md flex-col items-center gap-3">
+        <!-- Header -->
+        <div class="w-full text-center">
+            <h1 class="font-pixel text-base sm:text-lg text-pink-300 drop-shadow-md tracking-wide leading-relaxed">
+                💖 Mencari Kunci Hati 💖
+            </h1>
+            <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+                <div class="inline-flex items-center gap-2 bg-pink-950/70 border-2 border-pink-400/60 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-pink-100">
+                    <span>Kenangan Terkumpul:</span>
+                    <span id="item-counter" class="text-pink-300 font-pixel text-[11px]">0/3</span>
+                    <span id="key-badge" class="hidden ml-1 text-yellow-300">🔑</span>
+                </div>
+                <button id="bgm-toggle-btn" class="inline-flex items-center gap-1.5 bg-pink-950/70 hover:bg-pink-900/80 border-2 border-pink-400/60 px-3 py-1.5 rounded-full text-xs font-bold text-pink-200 transition active:scale-95 cursor-pointer" aria-label="Toggle Musik">
+                    <span id="bgm-icon">🔇</span>
+                    <span id="bgm-label">Musik</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Papan Game (Grid 9x9) -->
+        <div class="w-full bg-[#2e1a2f] p-2.5 sm:p-3 rounded-2xl border-4 border-pink-300/80 pixel-border">
+            <div id="game-grid" class="grid grid-cols-9 w-full aspect-square rounded-xl overflow-hidden bg-[#2b172c] border-2 border-[#1f1120]"></div>
+        </div>
+
+        <!-- Kotak Dialog -->
+        <div class="w-full bg-[#2d1b2e]/95 border-4 border-pink-300/80 rounded-2xl p-3.5 pixel-border text-center">
+            <p id="dialog-text" class="text-xs sm:text-sm text-pink-100 leading-relaxed min-h-[2.5rem] flex items-center justify-center">
+                Kumpulkan 3 item kenangan untuk membuka gerbang menuju aku!
+            </p>
+            <div id="dialog-action" class="hidden mt-2.5">
+                <button id="play-action-btn" class="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400 text-white font-bold text-xs sm:text-sm px-6 py-2 rounded-full shadow-lg active:scale-95 transition cursor-pointer">
+                    🎮 Main
+                </button>
+            </div>
+        </div>
+
+        <!-- Kontrol D-Pad (Di Tengah Layar) -->
+        <div class="mt-1 flex flex-col items-center gap-2">
+            <button data-dir="up" class="dpad-btn w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold text-white cursor-pointer" aria-label="Atas">↑</button>
+            <div class="flex items-center gap-3">
+                <button data-dir="left" class="dpad-btn w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold text-white cursor-pointer" aria-label="Kiri">←</button>
+                <button data-dir="down" class="dpad-btn w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold text-white cursor-pointer" aria-label="Bawah">↓</button>
+                <button data-dir="right" class="dpad-btn w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold text-white cursor-pointer" aria-label="Kanan">→</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Mini-Game Puzzle -->
+    <div id="puzzle-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-[#2d1b2e] border-4 border-pink-400 rounded-3xl p-5 shadow-2xl text-center">
+            <h2 id="puzzle-title" class="font-pixel text-xs sm:text-sm text-pink-300 leading-relaxed mb-2">Puzzle</h2>
+            <p id="puzzle-desc" class="text-xs sm:text-sm text-pink-100/90 mb-4"></p>
+            <div id="puzzle-content" class="w-full"></div>
+            <button onclick="closePuzzleModal()" class="mt-4 text-xs text-pink-300/80 hover:text-pink-200 underline cursor-pointer">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Mini-Game Terakhir: Tangkap 25 Hati dalam 25 Detik -->
+    <div id="heart-game-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-[#2d1b2e] border-4 border-rose-400 rounded-3xl p-4 shadow-2xl text-center">
+            <h2 class="font-pixel text-xs text-rose-300 mb-2">💖 Misi Terakhir 💖</h2>
+            <p class="text-xs text-pink-100 mb-3">Tangkap <span class="font-bold text-rose-300">25 hati</span> dalam <span class="font-bold text-yellow-300">25 detik</span> untuk membuka gerbang!</p>
+            <div class="flex justify-between items-center bg-pink-950/80 px-4 py-2 rounded-xl mb-3 text-xs font-bold">
+                <span>Hati: <span id="heart-score" class="text-rose-300">0</span>/25</span>
+                <span>Waktu: <span id="heart-timer" class="text-yellow-300">25</span>s</span>
+            </div>
+            <div id="heart-arena" class="relative w-full h-64 bg-gradient-to-b from-[#3f2042] to-[#261229] rounded-2xl border-2 border-pink-400/50 overflow-hidden"></div>
+            <div id="heart-game-controls" class="mt-3">
+                <button id="start-heart-game-btn" class="bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold text-sm px-6 py-2.5 rounded-full shadow-lg active:scale-95 transition">
+                    Mulai Tangkap!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Surat Cinta / Nembak -->
+    <div id="love-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="relative w-full max-w-sm bg-gradient-to-b from-[#fff0f5] to-[#ffe4ec] text-[#4a2033] border-4 border-pink-400 rounded-3xl p-6 shadow-2xl text-center overflow-hidden">
+            <div class="text-4xl mb-2">💌</div>
+            <h2 id="modal-title" class="font-pixel text-xs sm:text-sm text-rose-600 mb-3 leading-relaxed"></h2>
+            <p id="modal-letter" class="text-xs sm:text-sm leading-relaxed mb-4 font-medium"></p>
+            <p id="modal-question" class="text-base sm:text-lg font-bold text-rose-600 mb-5"></p>
+
+            <div id="no-verify-box" class="hidden mb-4 p-2.5 bg-rose-100 border border-rose-300 rounded-xl text-xs font-bold text-rose-700"></div>
+
+            <div id="love-buttons" class="flex items-center justify-center gap-4 min-h-[52px]">
+                <button id="btn-yes" class="bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-400 hover:to-pink-400 text-white font-bold px-6 py-2.5 rounded-full shadow-md active:scale-95 transition cursor-pointer">
+                    Mau ❤️
+                </button>
+                <button id="btn-no" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold px-5 py-2.5 rounded-full shadow-sm transition cursor-pointer">
+                    Gak
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Input Nama -->
+    <div id="name-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-gradient-to-b from-[#fff0f5] to-[#ffe4ec] text-[#4a2033] border-4 border-pink-400 rounded-3xl p-6 shadow-2xl text-center">
+            <div class="text-4xl mb-2">🥰</div>
+            <h2 class="font-pixel text-xs sm:text-sm text-rose-600 mb-2 leading-relaxed">Yeay! Resmi Nih!</h2>
+            <p class="text-xs sm:text-sm mb-4 font-medium">
+                Masukkan nama asli atau panggilan kamu untuk dicetak di sertifikat resmi dari Dewa Cupid:
+            </p>
+            <input id="partner-name-input" type="text" maxlength="28" placeholder="Contoh: Rina / Sayang" class="w-full px-4 py-2.5 rounded-xl border-2 border-pink-300 focus:border-rose-500 focus:outline-none text-center font-bold text-rose-700 bg-white mb-4">
+            <button id="generate-cert-btn" class="w-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-400 hover:to-pink-400 text-white font-bold py-2.5 rounded-full shadow-md active:scale-95 transition cursor-pointer">
+                Buat Sertifikat 💘
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Sertifikat Dewa Cupid -->
+    <div id="cert-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-gradient-to-b from-[#fff5f8] to-[#ffe4ec] text-[#4a2033] border-4 border-amber-400 rounded-3xl p-4 sm:p-5 shadow-2xl text-center my-auto">
+            <h2 class="font-pixel text-xs text-rose-600 mb-3 leading-relaxed">💘 Sertifikat Resmi Pacaran 💘</h2>
+            <div class="w-full rounded-xl overflow-hidden border-2 border-amber-300 shadow-md mb-3 bg-white">
+                <canvas id="cert-canvas" width="900" height="600" class="w-full h-auto block"></canvas>
+            </div>
+            <div class="bg-rose-100/90 border border-rose-300 rounded-xl p-2.5 mb-3 text-xs text-rose-800 leading-relaxed">
+                <strong>📌 Panduan:</strong> Klik tombol <b>Download Sertifikat</b> di bawah, lalu <b>kirim gambar sertifikat ini</b> ke orang yang memberikan website ini kepadamu ya! 💌
+            </div>
+            <div class="flex justify-center">
+                <button id="download-cert-btn" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold text-xs sm:text-sm px-8 py-2.5 rounded-full shadow-md active:scale-95 transition cursor-pointer">
+                    ⬇️ Download Sertifikat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // ⚙️ KONFIGURASI UTAMA (SILAKAN EDIT DI SINI)
+        // =====================================================================
+        const CONFIG = {
+            // Nomor WhatsApp kamu (gunakan format 628xxx tanpa tanda + atau spasi)
+            nomorWA: "6281234567890",
+
+            // Pesan otomatis saat dia klik "Mau ❤️"
+            pesanWA: "Iya, aku mau jadi pacarmu! ❤️",
+
+            // Target & waktu mini-game terakhir
+            targetHati: 25,
+            waktuTangkapHati: 25,
+
+            // Daftar 3 Item Kenangan di Peta
+            items: [
+                {
+                    id: "kopi",
+                    emoji: "☕",
+                    nama: "Kopi Hangat",
+                    x: 2, y: 2,
+                    pesan: "Kenangan ngopi bareng kamu selalu bikin hari-hariku terasa hangat dan tenang.",
+                    puzzleType: "sequence"
+                },
+                {
+                    id: "bioskop",
+                    emoji: "🎬",
+                    nama: "Tiket Bioskop",
+                    x: 6, y: 2,
+                    pesan: "Nonton bareng kamu adalah bagian favoritku, bahkan saat filmnya biasa aja.",
+                    puzzleType: "memory"
+                },
+                {
+                    id: "bunga",
+                    emoji: "💐",
+                    nama: "Buket Bunga",
+                    x: 2, y: 6,
+                    pesan: "Bunga ini cantik, tapi senyum kamu jauh lebih indah dari semua bunga di taman ini.",
+                    puzzleType: "math"
+                }
+            ],
+
+            // Teks Pop-up Romantis (Nembak)
+            judulModal: "Untuk Kamu yang Spesial",
+            isiSurat: "Makasih ya udah mau melewati semua teka-teki dan mengumpulkan kenangan kita di taman ini. Setiap momen bareng kamu itu berarti banget buat aku. Jadi, hari ini aku mau jujur sama perasaanku...",
+            pertanyaanAkhir: "Mau gak jadi pacarku?"
+        };
+
+        // =====================================================================
+        // 🎨 KARAKTER PIXEL CHIBI (SVG)
+        // =====================================================================
+        const PIXEL_GIRL_HIJAB_SVG = `
+            <svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="1" width="8" height="2" fill="#ff8fab"/>
+                <rect x="3" y="2" width="10" height="6" fill="#ff8fab"/>
+                <rect x="2" y="4" width="12" height="5" fill="#fb6f92"/>
+                <rect x="3" y="8" width="10" height="2" fill="#fb6f92"/>
+                <rect x="4" y="2" width="2" height="1" fill="#ffc2d4"/>
+                <rect x="5" y="4" width="6" height="4" fill="#ffe0bd"/>
+                <rect x="6" y="5" width="1" height="1" fill="#3a2618"/>
+                <rect x="9" y="5" width="1" height="1" fill="#3a2618"/>
+                <rect x="5" y="6" width="1" height="1" fill="#ff9ebb"/>
+                <rect x="10" y="6" width="1" height="1" fill="#ff9ebb"/>
+                <rect x="4" y="9" width="8" height="5" fill="#ffc2d4"/>
+                <rect x="3" y="10" width="1" height="3" fill="#ff8fab"/>
+                <rect x="12" y="10" width="1" height="3" fill="#ff8fab"/>
+                <rect x="3" y="12" width="1" height="1" fill="#ffe0bd"/>
+                <rect x="12" y="12" width="1" height="1" fill="#ffe0bd"/>
+                <rect x="7" y="10" width="2" height="1" fill="#fb6f92"/>
+                <rect x="5" y="14" width="2" height="1" fill="#5e3a46"/>
+                <rect x="9" y="14" width="2" height="1" fill="#5e3a46"/>
+            </svg>
+        `;
+
+        const PIXEL_BOY_SVG = `
+            <svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="1" width="8" height="2" fill="#4a3728"/>
+                <rect x="3" y="2" width="10" height="3" fill="#4a3728"/>
+                <rect x="4" y="3" width="2" height="1" fill="#6b513d"/>
+                <rect x="4" y="4" width="8" height="4" fill="#ffe0bd"/>
+                <rect x="4" y="4" width="2" height="1" fill="#4a3728"/>
+                <rect x="8" y="4" width="2" height="1" fill="#4a3728"/>
+                <rect x="5" y="5" width="1" height="2" fill="#2b1d14"/>
+                <rect x="10" y="5" width="1" height="2" fill="#2b1d14"/>
+                <rect x="5" y="7" width="1" height="1" fill="#ffadbb"/>
+                <rect x="10" y="7" width="1" height="1" fill="#ffadbb"/>
+                <rect x="4" y="8" width="8" height="5" fill="#74c0fc"/>
+                <rect x="7" y="8" width="2" height="2" fill="#ffffff"/>
+                <rect x="3" y="9" width="1" height="3" fill="#4dabf7"/>
+                <rect x="12" y="9" width="1" height="3" fill="#4dabf7"/>
+                <rect x="3" y="11" width="1" height="1" fill="#ffe0bd"/>
+                <rect x="12" y="11" width="1" height="1" fill="#ffe0bd"/>
+                <rect x="4" y="12" width="8" height="2" fill="#364fc7"/>
+                <rect x="4" y="14" width="3" height="1" fill="#2b1d14"/>
+                <rect x="9" y="14" width="3" height="1" fill="#2b1d14"/>
+            </svg>
+        `;
+
+        // Dekorasi Peta Pixel Art (Pohon & Bunga)
+        const PIXEL_TREE_SVG = `
+            <svg viewBox="0 0 16 16" class="w-[92%] h-[92%]" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="11" width="4" height="4" fill="#6b4423"/>
+                <rect x="7" y="11" width="2" height="4" fill="#82552e"/>
+                <rect x="3" y="6" width="10" height="5" fill="#2b6e3c"/>
+                <rect x="2" y="7" width="12" height="3" fill="#2b6e3c"/>
+                <rect x="4" y="3" width="8" height="4" fill="#3b8c4e"/>
+                <rect x="5" y="2" width="6" height="2" fill="#52ad65"/>
+                <rect x="4" y="5" width="3" height="2" fill="#52ad65"/>
+                <rect x="9" y="7" width="2" height="1" fill="#ff8fab"/>
+                <rect x="5" y="8" width="1" height="1" fill="#ffd166"/>
+            </svg>
+        `;
+
+        const PIXEL_FLOWER_BUSH_SVG = `
+            <svg viewBox="0 0 16 16" class="w-[90%] h-[90%]" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+                <rect x="2" y="7" width="12" height="7" fill="#2b6e3c"/>
+                <rect x="3" y="5" width="10" height="8" fill="#3b8c4e"/>
+                <rect x="4" y="4" width="8" height="3" fill="#52ad65"/>
+                <rect x="4" y="7" width="2" height="2" fill="#ff8fab"/>
+                <rect x="5" y="8" width="1" height="1" fill="#ffe066"/>
+                <rect x="10" y="6" width="2" height="2" fill="#ffc2d4"/>
+                <rect x="10" y="7" width="1" height="1" fill="#ffe066"/>
+                <rect x="7" y="10" width="2" height="2" fill="#ff5d8f"/>
+            </svg>
+        `;
+
+        // =====================================================================
+        const MAP = [
+            [1,1,1,1,1,1,1,1,1],
+            [1,2,2,2,2,2,2,2,1],
+            [1,2,0,0,2,0,0,2,1],
+            [1,2,0,2,2,2,0,2,1],
+            [1,2,2,2,2,2,2,2,1],
+            [1,0,0,2,0,2,0,1,1],
+            [1,2,2,2,2,2,2,2,1],
+            [1,2,0,0,1,2,0,2,1],
+            [1,1,1,1,1,1,1,1,1]
+        ];
+
+        const GATE_POS = { x: 6, y: 6 };
+        const TARGET_POS = { x: 7, y: 7 };
+
+        let playerPos = { x: 1, y: 4 };
+        let collectedIds = new Set();
+        let isGateOpen = false;
+        let hasUnlockedHeartGame = false;
+        let pendingAction = null;
+
+        // State tombol "Gak"
+        let noDodgeCount = 0;
+        let noVerifyStep = 0;
+        const NO_VERIFY_MESSAGES = [
+            "Yakin nih mau nolak? Coba pikirin lagi deh 🥺",
+            "Beneran gak mau? Aku udah bikinin game ini spesial buat kamu loh 😢",
+            "Verifikasi terakhir... bener-bener gak mau jadi pacarku? 💔"
+        ];
+
+        // Isi teks modal dari CONFIG
+        document.getElementById("modal-title").textContent = CONFIG.judulModal;
+        document.getElementById("modal-letter").textContent = CONFIG.isiSurat;
+        document.getElementById("modal-question").textContent = CONFIG.pertanyaanAkhir;
+
+        // Tampilkan karakter chibi di Main Menu & event tombol Mulai Main
+        document.getElementById("menu-girl").innerHTML = PIXEL_GIRL_HIJAB_SVG;
+        document.getElementById("menu-boy").innerHTML = PIXEL_BOY_SVG;
+        document.getElementById("start-game-btn").addEventListener("click", () => {
+            const menu = document.getElementById("main-menu");
+            const container = document.getElementById("game-container");
+            menu.classList.add("hidden");
+            container.classList.remove("hidden");
+            container.classList.add("flex");
+            startBgm();
+            renderGame();
+        });
+
+        // =====================================================================
+        // 🖥️ FUNGSI RENDER & DIALOG
+        // =====================================================================
+        function setDialog(text, actionLabel = null, onAction = null) {
+            document.getElementById("dialog-text").textContent = text;
+            const actionWrap = document.getElementById("dialog-action");
+            const actionBtn = document.getElementById("play-action-btn");
+            if (actionLabel && onAction) {
+                actionBtn.textContent = actionLabel;
+                pendingAction = onAction;
+                actionWrap.classList.remove("hidden");
+            } else {
+                pendingAction = null;
+                actionWrap.classList.add("hidden");
+            }
+        }
+
+        document.getElementById("play-action-btn").addEventListener("click", () => {
+            if (typeof pendingAction === "function") pendingAction();
+        });
+
+        function renderGame() {
+            const gridEl = document.getElementById("game-grid");
+            gridEl.innerHTML = "";
+
+            for (let y = 0; y < 9; y++) {
+                for (let x = 0; x < 9; x++) {
+                    const tile = document.createElement("div");
+                    tile.className = "w-full h-full flex items-center justify-center relative text-lg sm:text-xl";
+
+                    const cell = MAP[y][x];
+                    if (cell === 1) {
+                        tile.classList.add("tile-wall");
+                        tile.innerHTML = (x + y) % 3 === 0 ? PIXEL_FLOWER_BUSH_SVG : PIXEL_TREE_SVG;
+                    } else if (cell === 2) {
+                        tile.classList.add("tile-path");
+                    } else {
+                        tile.classList.add("tile-grass");
+                    }
+
+                    // Render Item Kenangan yang belum diambil
+                    const item = CONFIG.items.find(i => i.x === x && i.y === y && !collectedIds.has(i.id));
+                    if (item) {
+                        tile.innerHTML = `<span class="pulse-anim">${item.emoji}</span>`;
+                    }
+
+                    // Render Gerbang Terkunci / Terbuka
+                    if (x === GATE_POS.x && y === GATE_POS.y && !isGateOpen) {
+                        tile.innerHTML = `<span>🔒</span>`;
+                    }
+
+                    // Render Karakter Tujuan Akhir (Aku - Laki-laki Pixel Chibi)
+                    if (x === TARGET_POS.x && y === TARGET_POS.y) {
+                        const span = document.createElement("span");
+                        span.innerHTML = PIXEL_BOY_SVG;
+                        span.className = "flex items-center justify-center w-[88%] h-[88%]";
+                        if (isGateOpen) span.classList.add("pulse-anim");
+                        tile.innerHTML = "";
+                        tile.appendChild(span);
+                    }
+
+                    // Render Pemain (Dia - Perempuan Berhijab Pixel Chibi)
+                    if (x === playerPos.x && y === playerPos.y) {
+                        const span = document.createElement("span");
+                        span.innerHTML = PIXEL_GIRL_HIJAB_SVG;
+                        span.className = "flex items-center justify-center w-[88%] h-[88%]";
+                        span.style.filter = "drop-shadow(0 3px 2px rgba(0,0,0,0.35))";
+                        tile.innerHTML = "";
+                        tile.appendChild(span);
+                    }
+
+                    gridEl.appendChild(tile);
+                }
+            }
+
+            // Update indikator
+            document.getElementById("item-counter").textContent = `${collectedIds.size}/${CONFIG.items.length}`;
+            const keyBadge = document.getElementById("key-badge");
+            if (isGateOpen) keyBadge.classList.remove("hidden");
+            else keyBadge.classList.add("hidden");
+        }
+
+        // =====================================================================
+        // 🎮 KONTROL GERAKAN
+        // =====================================================================
+        function movePlayer(dx, dy) {
+            const nx = playerPos.x + dx;
+            const ny = playerPos.y + dy;
+
+            if (nx < 0 || ny < 0 || nx >= 9 || ny >= 9) return;
+            if (MAP[ny][nx] === 1) return;
+
+            // Cek gerbang terkunci atau mencoba ke tujuan akhir sebelum gerbang terbuka
+            if (((nx === GATE_POS.x && ny === GATE_POS.y) || (nx === TARGET_POS.x && ny === TARGET_POS.y)) && !isGateOpen) {
+                if (collectedIds.size < CONFIG.items.length) {
+                    setDialog(`Gerbang masih terkunci! Kumpulkan ${CONFIG.items.length - collectedIds.size} kenangan lagi dulu ya.`);
+                } else {
+                    setDialog("Semua kenangan sudah terkumpul! Selesaikan misi tangkap hati untuk membuka gerbang.", "💖 Main", openHeartGame);
+                }
+                return;
+            }
+
+            playerPos.x = nx;
+            playerPos.y = ny;
+            renderGame();
+
+            // Cek apakah berdiri di item kenangan
+            const item = CONFIG.items.find(i => i.x === nx && i.y === ny && !collectedIds.has(i.id));
+            if (item) {
+                setDialog(`Kamu menemukan ${item.emoji} ${item.nama}! Selesaikan puzzlenya untuk mengambilnya.`, "🎮 Main", () => openItemPuzzle(item));
+                return;
+            }
+
+            // Cek apakah menyentuh karakter tujuan akhir
+            if (nx === TARGET_POS.x && ny === TARGET_POS.y && isGateOpen) {
+                openLoveModal();
+                return;
+            }
+
+            // Pesan biasa jika tidak di atas item
+            if (collectedIds.size === CONFIG.items.length && !isGateOpen) {
+                setDialog("Semua kenangan terkumpul! Yuk selesaikan misi terakhir untuk buka gerbang.", "💖 Main", openHeartGame);
+            } else if (isGateOpen) {
+                setDialog("Gerbang sudah terbuka! Ayo hampiri aku di ujung taman ❤️");
+            } else {
+                setDialog(`Kenangan terkumpul ${collectedIds.size}/${CONFIG.items.length}. Lanjutkan petualanganmu!`);
+            }
+        }
+
+        // Event listener tombol D-Pad
+        document.querySelectorAll(".dpad-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const dir = btn.dataset.dir;
+                if (dir === "up") movePlayer(0, -1);
+                if (dir === "down") movePlayer(0, 1);
+                if (dir === "left") movePlayer(-1, 0);
+                if (dir === "right") movePlayer(1, 0);
+            });
+        });
+
+        // Event listener Keyboard (Panah / WASD)
+        window.addEventListener("keydown", (e) => {
+            const key = e.key.toLowerCase();
+            if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) e.preventDefault();
+            if (key === "arrowup" || key === "w") movePlayer(0, -1);
+            if (key === "arrowdown" || key === "s") movePlayer(0, 1);
+            if (key === "arrowleft" || key === "a") movePlayer(-1, 0);
+            if (key === "arrowright" || key === "d") movePlayer(1, 0);
+        });
+
+        // =====================================================================
+        // 🧩 3 MINI-PUZZLE BERBEDA UNTUK SETIAP ITEM
+        // =====================================================================
+        function closePuzzleModal() {
+            const modal = document.getElementById("puzzle-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function completeItemPuzzle(item) {
+            closePuzzleModal();
+            collectedIds.add(item.id);
+            renderGame();
+
+            if (collectedIds.size === CONFIG.items.length && !hasUnlockedHeartGame) {
+                hasUnlockedHeartGame = true;
+                setDialog(`${item.pesan} Sekarang semua kenangan sudah terkumpul! Ada 1 misi terakhir untuk membuka gerbang.`, "💖 Main", openHeartGame);
+            } else {
+                setDialog(`Yeay! ${item.emoji} ${item.nama} berhasil diambil. ${item.pesan}`);
+            }
+        }
+
+        function openItemPuzzle(item) {
+            const modal = document.getElementById("puzzle-modal");
+            const titleEl = document.getElementById("puzzle-title");
+            const descEl = document.getElementById("puzzle-desc");
+            const contentEl = document.getElementById("puzzle-content");
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            contentEl.innerHTML = "";
+
+            // 1. PUZZLE KOPI: Urutkan Angka 1 - 4
+            if (item.puzzleType === "sequence") {
+                titleEl.textContent = "☕ Puzzle Kopi";
+                descEl.textContent = "Klik angka secara berurutan dari 1 sampai 4!";
+                let nextNum = 1;
+                const nums = [1, 2, 3, 4].sort(() => Math.random() - 0.5);
+                const grid = document.createElement("div");
+                grid.className = "grid grid-cols-2 gap-3";
+                nums.forEach(num => {
+                    const btn = document.createElement("button");
+                    btn.textContent = num;
+                    btn.className = "bg-pink-500/30 hover:bg-pink-500/50 border-2 border-pink-400 rounded-2xl py-5 text-2xl font-pixel text-white transition active:scale-95 cursor-pointer";
+                    btn.addEventListener("click", () => {
+                        if (num === nextNum) {
+                            btn.disabled = true;
+                            btn.className = "bg-emerald-500/60 border-2 border-emerald-300 rounded-2xl py-5 text-2xl font-pixel text-white";
+                            nextNum++;
+                            if (nextNum > 4) {
+                                setTimeout(() => completeItemPuzzle(item), 350);
+                            }
+                        } else {
+                            btn.classList.add("bg-red-500/60");
+                            setTimeout(() => btn.classList.remove("bg-red-500/60"), 300);
+                        }
+                    });
+                    grid.appendChild(btn);
+                });
+                contentEl.appendChild(grid);
+            }
+
+            // 2. PUZZLE BIOSKOP: Cocok Gambar 4 Pasang (8 Kartu)
+            else if (item.puzzleType === "memory") {
+                titleEl.textContent = "🎬 Puzzle Bioskop";
+                descEl.textContent = "Temukan 4 pasang emoji yang sama!";
+                const emojis = ["🍿", "🍿", "🥤", "🥤", "🎟️", "🎟️", "💖", "💖"].sort(() => Math.random() - 0.5);
+                let flipped = [];
+                let matched = 0;
+                let lockBoard = false;
+
+                const grid = document.createElement("div");
+                grid.className = "grid grid-cols-4 gap-2";
+                emojis.forEach(emoji => {
+                    const card = document.createElement("button");
+                    card.textContent = "❓";
+                    card.className = "memory-card bg-pink-500/30 hover:bg-pink-500/50 border-2 border-pink-300 rounded-xl h-16 text-2xl flex items-center justify-center cursor-pointer";
+                    card.addEventListener("click", () => {
+                        if (lockBoard || card.dataset.matched === "true" || flipped.includes(card)) return;
+                        card.textContent = emoji;
+                        card.classList.add("bg-pink-100", "text-pink-900");
+                        flipped.push(card);
+
+                        if (flipped.length === 2) {
+                            lockBoard = true;
+                            const [c1, c2] = flipped;
+                            if (c1.textContent === c2.textContent) {
+                                c1.dataset.matched = "true";
+                                c2.dataset.matched = "true";
+                                matched++;
+                                flipped = [];
+                                lockBoard = false;
+                                if (matched === 4) {
+                                    setTimeout(() => completeItemPuzzle(item), 400);
+                                }
+                            } else {
+                                setTimeout(() => {
+                                    c1.textContent = "❓";
+                                    c2.textContent = "❓";
+                                    c1.classList.remove("bg-pink-100", "text-pink-900");
+                                    c2.classList.remove("bg-pink-100", "text-pink-900");
+                                    flipped = [];
+                                    lockBoard = false;
+                                }, 550);
+                            }
+                        }
+                    });
+                    grid.appendChild(card);
+                });
+                contentEl.appendChild(grid);
+            }
+
+            // 3. PUZZLE BUNGA: 5 Soal Matematika Ringan
+            else if (item.puzzleType === "math") {
+                titleEl.textContent = "💐 Puzzle Bunga";
+                const questions = [
+                    { text: "2 + 3 = ?", options: [4, 5, 6], ans: 5 },
+                    { text: "7 - 2 = ?", options: [4, 5, 6], ans: 5 },
+                    { text: "4 + 4 = ?", options: [6, 7, 8], ans: 8 },
+                    { text: "10 - 3 = ?", options: [6, 7, 8], ans: 7 },
+                    { text: "3 × 3 = ?", options: [6, 9, 12], ans: 9 }
+                ];
+                let qIndex = 0;
+                let isTransitioning = false;
+
+                function renderMathQuestion() {
+                    if (qIndex >= questions.length) {
+                        completeItemPuzzle(item);
+                        return;
+                    }
+                    const current = questions[qIndex];
+                    if (!current) return;
+
+                    descEl.textContent = `Jawab soal ke-${qIndex + 1} dari ${questions.length}!`;
+                    contentEl.innerHTML = "";
+
+                    const qBox = document.createElement("div");
+                    qBox.className = "bg-pink-950/80 border-2 border-pink-400/70 rounded-2xl py-4 px-3 mb-4 font-pixel text-lg text-pink-200";
+                    qBox.textContent = current.text;
+                    contentEl.appendChild(qBox);
+
+                    const optsWrap = document.createElement("div");
+                    optsWrap.className = "grid grid-cols-3 gap-2.5";
+                    current.options.forEach(opt => {
+                        const btn = document.createElement("button");
+                        btn.textContent = opt;
+                        btn.className = "bg-pink-500/30 hover:bg-pink-500/60 border-2 border-pink-300 rounded-xl py-3 font-pixel text-sm text-white active:scale-95 transition cursor-pointer";
+                        btn.addEventListener("click", () => {
+                            if (isTransitioning) return;
+                            if (opt === current.ans) {
+                                isTransitioning = true;
+                                btn.classList.add("bg-emerald-500", "border-emerald-200");
+                                setTimeout(() => {
+                                    qIndex++;
+                                    isTransitioning = false;
+                                    if (qIndex < questions.length) renderMathQuestion();
+                                    else completeItemPuzzle(item);
+                                }, 400);
+                            } else {
+                                btn.classList.add("bg-red-500/80");
+                                setTimeout(() => btn.classList.remove("bg-red-500/80"), 300);
+                            }
+                        });
+                        optsWrap.appendChild(btn);
+                    });
+                    contentEl.appendChild(optsWrap);
+                }
+
+                renderMathQuestion();
+            }
+        }
+
+        // =====================================================================
+        // 💖 MINI-GAME TERAKHIR: TANGKAP 25 HATI DALAM 13 DETIK
+        // =====================================================================
+        let heartInterval = null;
+        let heartTimerInterval = null;
+
+        function openHeartGame() {
+            const modal = document.getElementById("heart-game-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            document.getElementById("heart-score").textContent = "0";
+            document.getElementById("heart-timer").textContent = CONFIG.waktuTangkapHati;
+            document.getElementById("heart-arena").innerHTML = "";
+            document.getElementById("start-heart-game-btn").classList.remove("hidden");
+            document.getElementById("start-heart-game-btn").textContent = "Mulai Tangkap!";
+        }
+
+        document.getElementById("start-heart-game-btn").addEventListener("click", () => {
+            startHeartCatchGame();
+        });
+
+        function startHeartCatchGame() {
+            const arena = document.getElementById("heart-arena");
+            const scoreEl = document.getElementById("heart-score");
+            const timerEl = document.getElementById("heart-timer");
+            const startBtn = document.getElementById("start-heart-game-btn");
+
+            clearInterval(heartInterval);
+            clearInterval(heartTimerInterval);
+            arena.innerHTML = "";
+            startBtn.classList.add("hidden");
+
+            let score = 0;
+            let timeLeft = CONFIG.waktuTangkapHati;
+            scoreEl.textContent = score;
+            timerEl.textContent = timeLeft;
+
+            function spawnHeart() {
+                const heart = document.createElement("button");
+                heart.textContent = Math.random() > 0.25 ? "💖" : "❤️";
+                heart.className = "absolute text-3xl cursor-pointer transition-transform active:scale-125 select-none";
+                const maxX = Math.max(arena.clientWidth - 44, 40);
+                const maxY = Math.max(arena.clientHeight - 44, 40);
+                heart.style.left = `${Math.floor(Math.random() * maxX)}px`;
+                heart.style.top = `${Math.floor(Math.random() * maxY)}px`;
+
+                const collect = (e) => {
+                    e.preventDefault();
+                    score++;
+                    scoreEl.textContent = score;
+                    heart.remove();
+                    if (score >= CONFIG.targetHati) {
+                        clearInterval(heartInterval);
+                        clearInterval(heartTimerInterval);
+                        arena.innerHTML = `<div class="h-full flex items-center justify-center font-pixel text-xs text-emerald-300 p-4 leading-relaxed">🎉 Berhasil! Gerbang Terbuka!</div>`;
+                        spawnHeartRain(35);
+                        setTimeout(() => {
+                            const modal = document.getElementById("heart-game-modal");
+                            modal.classList.add("hidden");
+                            modal.classList.remove("flex");
+                            isGateOpen = true;
+                            renderGame();
+                            setDialog("Gerbang menuju aku sudah terbuka! Ayo cepat ke sini ❤️");
+                        }, 1300);
+                    }
+                };
+                heart.addEventListener("pointerdown", collect);
+                arena.appendChild(heart);
+                setTimeout(() => {
+                    if (heart.parentElement) heart.remove();
+                }, 1100);
+            }
+
+            spawnHeart();
+            spawnHeart();
+            heartInterval = setInterval(spawnHeart, 380);
+
+            heartTimerInterval = setInterval(() => {
+                timeLeft--;
+                timerEl.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(heartInterval);
+                    clearInterval(heartTimerInterval);
+                    arena.innerHTML = `<div class="h-full flex items-center justify-center font-pixel text-xs text-rose-300 p-4 leading-relaxed">Waktu habis! Yuk coba lagi 🥺</div>`;
+                    startBtn.textContent = "Coba Lagi";
+                    startBtn.classList.remove("hidden");
+                }
+            }, 1000);
+        }
+
+        // =====================================================================
+        // 💌 POP-UP NEMBAK & TOMBOL "GAK" (KABUR 2X + 3X VERIFIKASI)
+        // =====================================================================
+        function openLoveModal() {
+            noDodgeCount = 0;
+            noVerifyStep = 0;
+            const btnNo = document.getElementById("btn-no");
+            btnNo.style.position = "static";
+            btnNo.style.transform = "none";
+            document.getElementById("no-verify-box").classList.add("hidden");
+            const modal = document.getElementById("love-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function dodgeNoButton() {
+            const btnNo = document.getElementById("btn-no");
+            if (noDodgeCount < 2) {
+                noDodgeCount++;
+                const offsetX = (Math.random() > 0.5 ? 1 : -1) * (50 + Math.random() * 50);
+                const offsetY = (Math.random() > 0.5 ? 1 : -1) * (20 + Math.random() * 35);
+                btnNo.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+                return true;
+            }
+            return false;
+        }
+
+        const btnNo = document.getElementById("btn-no");
+        btnNo.addEventListener("mouseenter", () => {
+            if (noDodgeCount < 2) dodgeNoButton();
+        });
+
+        btnNo.addEventListener("click", (e) => {
+            e.preventDefault();
+            if (dodgeNoButton()) return;
+
+            const verifyBox = document.getElementById("no-verify-box");
+            verifyBox.classList.remove("hidden");
+            btnNo.style.transform = "none";
+
+            if (noVerifyStep < NO_VERIFY_MESSAGES.length) {
+                verifyBox.textContent = NO_VERIFY_MESSAGES[noVerifyStep];
+                noVerifyStep++;
+            } else {
+                verifyBox.textContent = "Oke deh gapapa, aku tetap menghargai keputusan kamu. Makasih ya udah main sampai selesai 😊";
+                document.getElementById("love-buttons").innerHTML = `
+                    <button onclick="location.reload()" class="bg-pink-500 text-white font-bold px-6 py-2.5 rounded-full shadow-md">
+                        Main Lagi
+                    </button>
+                `;
+            }
+        });
+
+        document.getElementById("btn-yes").addEventListener("click", () => {
+            spawnHeartRain(45);
+            const loveModal = document.getElementById("love-modal");
+            loveModal.classList.add("hidden");
+            loveModal.classList.remove("flex");
+            const nameModal = document.getElementById("name-modal");
+            nameModal.classList.remove("hidden");
+            nameModal.classList.add("flex");
+            document.getElementById("partner-name-input").focus();
+        });
+
+        let finalPartnerName = "";
+
+        function drawCupidCertificate(name) {
+            const canvas = document.getElementById("cert-canvas");
+            const ctx = canvas.getContext("2d");
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Latar belakang krem pastel
+            const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+            bgGrad.addColorStop(0, "#fff8f0");
+            bgGrad.addColorStop(0.5, "#fff0f5");
+            bgGrad.addColorStop(1, "#ffe8ee");
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Bingkai luar emas & dalam pink
+            ctx.strokeStyle = "#d4a017";
+            ctx.lineWidth = 14;
+            ctx.strokeRect(20, 20, w - 40, h - 40);
+
+            ctx.strokeStyle = "#fb6f92";
+            ctx.lineWidth = 4;
+            ctx.strokeRect(38, 38, w - 76, h - 76);
+
+            // Ornamen sudut
+            ctx.font = "36px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("💖", 70, 82);
+            ctx.fillText("💖", w - 70, 82);
+            ctx.fillText("🌹", 70, h - 55);
+            ctx.fillText("🌹", w - 70, h - 55);
+
+            // Judul Sertifikat
+            ctx.fillStyle = "#b91c48";
+            ctx.font = "bold 42px Georgia, serif";
+            ctx.fillText("SERTIFIKAT RESMI CINTA", w / 2, 125);
+
+            ctx.fillStyle = "#d4a017";
+            ctx.fillRect(w / 2 - 180, 145, 360, 4);
+
+            // Subjudul
+            ctx.fillStyle = "#5c2c40";
+            ctx.font = "italic 24px Georgia, serif";
+            ctx.fillText("Dengan ini menyatakan bahwa:", w / 2, 200);
+
+            // Nama pasangan
+            ctx.fillStyle = "#e11d48";
+            ctx.font = "bold 54px Georgia, serif";
+            ctx.fillText(name, w / 2, 275);
+
+            ctx.strokeStyle = "#f472b6";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(w / 2 - 220, 292);
+            ctx.lineTo(w / 2 + 220, 292);
+            ctx.stroke();
+
+            // Isi pernyataan
+            ctx.fillStyle = "#4a2033";
+            ctx.font = "22px sans-serif";
+            ctx.fillText("telah resmi menerima cinta ini dan menjadi pacar,", w / 2, 340);
+            ctx.fillText("yang kini disaksikan serta direstui langsung oleh Dewa Cupid ❤️", w / 2, 372);
+
+            // Tanggal hari ini
+            const today = new Date().toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            });
+            ctx.fillStyle = "#7a4459";
+            ctx.font = "italic 20px sans-serif";
+            ctx.fillText(`Ditetapkan pada: ${today}`, w / 2, 420);
+
+            // Stempel Dewa Cupid (kiri)
+            ctx.save();
+            ctx.translate(220, 495);
+            ctx.rotate(-0.15);
+            ctx.strokeStyle = "rgba(225, 29, 72, 0.7)";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, 0, 52, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = "rgba(225, 29, 72, 0.85)";
+            ctx.font = "bold 14px sans-serif";
+            ctx.fillText("VERIFIED BY", 0, -14);
+            ctx.font = "bold 16px sans-serif";
+            ctx.fillText("DEWA CUPID", 0, 6);
+            ctx.font = "18px sans-serif";
+            ctx.fillText("💘", 0, 28);
+            ctx.restore();
+
+            // Tanda tangan Dewa Cupid (kanan)
+            ctx.fillStyle = "#4a2033";
+            ctx.font = "20px sans-serif";
+            ctx.fillText("Tertanda,", w - 235, 455);
+
+            ctx.fillStyle = "#be123c";
+            ctx.font = "italic bold 36px Georgia, serif";
+            ctx.fillText("Cupid 🏹", w - 235, 502);
+
+            ctx.strokeStyle = "#4a2033";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(w - 335, 514);
+            ctx.lineTo(w - 135, 514);
+            ctx.stroke();
+
+            ctx.fillStyle = "#6b384d";
+            ctx.font = "bold 16px sans-serif";
+            ctx.fillText("Dewa Cupid", w - 235, 536);
+        }
+
+        document.getElementById("generate-cert-btn").addEventListener("click", () => {
+            const input = document.getElementById("partner-name-input");
+            const name = input.value.trim();
+            if (!name) {
+                input.classList.add("border-red-500");
+                input.placeholder = "Isi namamu dulu ya 🥺";
+                input.focus();
+                return;
+            }
+            finalPartnerName = name;
+            drawCupidCertificate(name);
+
+            const nameModal = document.getElementById("name-modal");
+            nameModal.classList.add("hidden");
+            nameModal.classList.remove("flex");
+
+            const certModal = document.getElementById("cert-modal");
+            certModal.classList.remove("hidden");
+            certModal.classList.add("flex");
+            spawnHeartRain(35);
+        });
+
+        document.getElementById("download-cert-btn").addEventListener("click", () => {
+            const canvas = document.getElementById("cert-canvas");
+            const link = document.createElement("a");
+            const safeName = finalPartnerName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "pacarku";
+            link.download = `sertifikat-cinta-${safeName}.png`;
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+        });
+
+        // Efek Hujan Hati
+        function spawnHeartRain(count = 30) {
+            const emojis = ["❤️", "💖", "💕", "💗", "💓", "🌸"];
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement("div");
+                el.className = "falling-heart";
+                el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = `${Math.random() * 100}vw`;
+                el.style.fontSize = `${18 + Math.random() * 20}px`;
+                el.style.animationDuration = `${1.8 + Math.random() * 2}s`;
+                el.style.animationDelay = `${Math.random() * 0.6}s`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 4200);
+            }
+        }
+
+        // =====================================================================
+        // 🎵 BACKGROUND MUSIC RETRO CHIPTUNE ROMANTIS (WEB AUDIO API)
+        // =====================================================================
+        let audioCtx = null;
+        let isBgmPlaying = false;
+        let bgmTimer = null;
+        let noteIndex = 0;
+        // Melodi lembut bernuansa manis (frekuensi Hz, durasi detik, bass Hz, harmoni Hz)
+        const BGM_MELODY = [
+            // Bar 1 (C)
+            [523.25, 0.28, 130.81, 329.63], [659.25, 0.28, 0, 392.00], [783.99, 0.28, 196.00, 329.63], [659.25, 0.28, 0, 392.00],
+            // Bar 2 (F -> C)
+            [698.46, 0.28, 174.61, 349.23], [880.00, 0.28, 0, 440.00], [783.99, 0.56, 130.81, 329.63],
+            // Bar 3 (Dm -> G)
+            [587.33, 0.28, 146.83, 293.66], [659.25, 0.28, 0, 349.23], [698.46, 0.28, 196.00, 392.00], [587.33, 0.28, 0, 329.63],
+            // Bar 4 (C -> G)
+            [523.25, 0.56, 130.81, 261.63], [0, 0.28, 0, 329.63], [392.00, 0.28, 196.00, 293.66],
+            // Bar 5 (C)
+            [523.25, 0.28, 130.81, 329.63], [659.25, 0.28, 0, 392.00], [783.99, 0.28, 196.00, 329.63], [1046.50, 0.28, 0, 523.25],
+            // Bar 6 (G -> F)
+            [987.77, 0.28, 196.00, 392.00], [880.00, 0.28, 0, 349.23], [783.99, 0.56, 130.81, 329.63],
+            // Bar 7 (Dm -> G)
+            [698.46, 0.28, 146.83, 293.66], [659.25, 0.28, 0, 329.63], [587.33, 0.28, 196.00, 293.66], [493.88, 0.28, 0, 246.94],
+            // Bar 8 (C)
+            [523.25, 0.84, 130.81, 261.63], [0, 0.28, 196.00, 329.63]
+        ];
+
+        function updateBgmUI() {
+            const icon = document.getElementById("bgm-icon");
+            const label = document.getElementById("bgm-label");
+            if (isBgmPlaying) {
+                icon.textContent = "🎵";
+                label.textContent = "ON";
+            } else {
+                icon.textContent = "🔇";
+                label.textContent = "OFF";
+            }
+        }
+
+        function playTone(freq, dur, type, volume, now) {
+            if (!freq || freq <= 0) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.92);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+        }
+
+        function playKick(now) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.13);
+        }
+
+        function playHiHat(now) {
+            const bufferSize = audioCtx.sampleRate * 0.04;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = "highpass";
+            filter.frequency.setValueAtTime(7000, now);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.02, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start(now);
+        }
+
+        function playNextBgmNote() {
+            if (!isBgmPlaying || !audioCtx) return;
+
+            const step = noteIndex;
+            const [freq, dur, bassFreq, harmFreq] = BGM_MELODY[noteIndex];
+            noteIndex = (noteIndex + 1) % BGM_MELODY.length;
+
+            // Tempo dibuat lebih ceria & hidup
+            const fastDur = dur * 0.85;
+            const now = audioCtx.currentTime;
+
+            // Jalur melodi utama
+            playTone(freq, fastDur, "triangle", 0.055, now);
+            // Jalur harmoni / arpeggio manis
+            playTone(harmFreq, fastDur * 0.9, "sine", 0.03, now);
+            // Jalur sparkle oktaf atas biar makin rame & magis
+            if (freq > 0) {
+                playTone(freq * 2, fastDur * 0.5, "sine", 0.018, now + fastDur * 0.25);
+            }
+            // Jalur bass hangat
+            playTone(bassFreq, fastDur * 1.35, "square", 0.018, now);
+
+            // Perkusi chiptune ringan (kick & hi-hat)
+            if (step % 2 === 0) playKick(now);
+            playHiHat(now);
+            playHiHat(now + fastDur * 0.5);
+
+            bgmTimer = setTimeout(playNextBgmNote, fastDur * 1000);
+        }
+
+        function startBgm() {
+            if (isBgmPlaying) return;
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+            isBgmPlaying = true;
+            updateBgmUI();
+            playNextBgmNote();
+        }
+
+        function stopBgm() {
+            isBgmPlaying = false;
+            clearTimeout(bgmTimer);
+            updateBgmUI();
+        }
+
+        document.getElementById("bgm-toggle-btn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (isBgmPlaying) stopBgm();
+            else startBgm();
+        });
+
+        // Mulai musik otomatis saat interaksi pertama pemain
+        function unlockAudioOnFirstInteraction() {
+            startBgm();
+            window.removeEventListener("pointerdown", unlockAudioOnFirstInteraction);
+            window.removeEventListener("keydown", unlockAudioOnFirstInteraction);
+        }
+        window.addEventListener("pointerdown", unlockAudioOnFirstInteraction, { once: true });
+        window.addEventListener("keydown", unlockAudioOnFirstInteraction, { once: true });
+
+        // Jalankan game saat halaman dimuat
+        renderGame();
+    </script>
+</body>
+</html>
